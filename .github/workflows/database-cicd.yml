@@ -1,0 +1,99 @@
+name: Database CI/CD
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'changes/**'
+      - 'master.xml'
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'changes/**'
+      - 'master.xml'
+  workflow_dispatch:  # 允許手動觸發
+
+jobs:
+  # CI - 驗證階段（PR 時執行）
+  ci-validate:
+    name: CI - Validate Migrations
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Validate Changelog Format
+        uses: liquibase/liquibase-github-action@v4
+        with:
+          operation: validate
+          classpath: .
+          changeLogFile: master.xml
+          url: ${{ secrets.DB_URL }}
+          username: ${{ secrets.DB_USERNAME }}
+          password: ${{ secrets.DB_PASSWORD }}
+
+      - name: Check Migration Status
+        uses: liquibase/liquibase-github-action@v4
+        with:
+          operation: status
+          classpath: .
+          changeLogFile: master.xml
+          url: ${{ secrets.DB_URL }}
+          username: ${{ secrets.DB_USERNAME }}
+          password: ${{ secrets.DB_PASSWORD }}
+
+      - name: Preview SQL Changes
+        uses: liquibase/liquibase-github-action@v4
+        with:
+          operation: update-sql
+          classpath: .
+          changeLogFile: master.xml
+          url: ${{ secrets.DB_URL }}
+          username: ${{ secrets.DB_USERNAME }}
+          password: ${{ secrets.DB_PASSWORD }}
+
+  # CD - 部署階段（Push 到 main/develop 時執行）
+  cd-deploy:
+    name: CD - Deploy to Database
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Database Migration
+        uses: liquibase/liquibase-github-action@v4
+        with:
+          operation: update
+          classpath: .
+          changeLogFile: master.xml
+          url: ${{ secrets.DB_URL }}
+          username: ${{ secrets.DB_USERNAME }}
+          password: ${{ secrets.DB_PASSWORD }}
+
+      - name: Show Migration Status
+        uses: liquibase/liquibase-github-action@v4
+        with:
+          operation: status
+          classpath: .
+          changeLogFile: master.xml
+          url: ${{ secrets.DB_URL }}
+          username: ${{ secrets.DB_USERNAME }}
+          password: ${{ secrets.DB_PASSWORD }}
+
+      - name: Show Migration History
+        uses: liquibase/liquibase-github-action@v4
+        with:
+          operation: history
+          classpath: .
+          changeLogFile: master.xml
+          url: ${{ secrets.DB_URL }}
+          username: ${{ secrets.DB_USERNAME }}
+          password: ${{ secrets.DB_PASSWORD }}

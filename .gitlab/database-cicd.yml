@@ -1,0 +1,107 @@
+stages:
+  - ci-validate
+  - cd-deploy
+
+variables:
+  LIQUIBASE_IMAGE: liquibase/liquibase:4.29
+
+# 只在 changes/ 或 master.xml 變更時執行
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - changes/**
+        - master.xml
+
+# ========================================
+# CI - 驗證階段（Merge Request 時執行）
+# ========================================
+
+ci_validate_changelog:
+  stage: ci-validate
+  image: $LIQUIBASE_IMAGE
+  script:
+    - echo "🔍 驗證 Changelog 格式..."
+    - |
+      liquibase \
+        --changeLogFile=master.xml \
+        --url=$DB_URL \
+        --username=$DB_USERNAME \
+        --password=$DB_PASSWORD \
+        validate
+  only:
+    - merge_requests
+
+ci_check_status:
+  stage: ci-validate
+  image: $LIQUIBASE_IMAGE
+  script:
+    - echo "📋 檢查待執行的 Migrations..."
+    - |
+      liquibase \
+        --changeLogFile=master.xml \
+        --url=$DB_URL \
+        --username=$DB_USERNAME \
+        --password=$DB_PASSWORD \
+        status --verbose
+  only:
+    - merge_requests
+
+ci_preview_sql:
+  stage: ci-validate
+  image: $LIQUIBASE_IMAGE
+  script:
+    - echo "👁️ 預覽將執行的 SQL..."
+    - |
+      liquibase \
+        --changeLogFile=master.xml \
+        --url=$DB_URL \
+        --username=$DB_USERNAME \
+        --password=$DB_PASSWORD \
+        update-sql
+  only:
+    - merge_requests
+  # 環境變數需要在 GitLab CI/CD Settings 中設定：
+  # - DB_URL: 資料庫連線 URL (例如: jdbc:postgresql://hostname:5432/porridge_prod)
+  # - DB_USERNAME: 資料庫使用者名稱
+  # - DB_PASSWORD: 資料庫密碼
+
+# ========================================
+# CD - 部署階段（Push 到 main/develop 時執行）
+# ========================================
+
+cd_deploy_database:
+  stage: cd-deploy
+  image: $LIQUIBASE_IMAGE
+  script:
+    - echo "🚀 執行資料庫 Migration..."
+    - |
+      liquibase \
+        --changeLogFile=master.xml \
+        --url=$DB_URL \
+        --username=$DB_USERNAME \
+        --password=$DB_PASSWORD \
+        update
+    - echo "✅ Migration 完成，顯示狀態..."
+    - |
+      liquibase \
+        --changeLogFile=master.xml \
+        --url=$DB_URL \
+        --username=$DB_USERNAME \
+        --password=$DB_PASSWORD \
+        status
+    - echo "📜 顯示 Migration 歷史..."
+    - |
+      liquibase \
+        --changeLogFile=master.xml \
+        --url=$DB_URL \
+        --username=$DB_USERNAME \
+        --password=$DB_PASSWORD \
+        history
+  only:
+    - main
+    - develop
+  environment:
+    name: $CI_COMMIT_BRANCH
+    action: prepare

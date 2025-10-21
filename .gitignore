@@ -1,0 +1,28 @@
+# Liquibase
+*.log
+liquibase-*.jar
+
+# 本機設定檔（如果包含敏感資訊，建議不要提交）
+# 取消註解下一行來忽略本機設定
+# liquibase.properties
+
+# 環境變數檔案
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.bak

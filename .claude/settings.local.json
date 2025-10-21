@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(tree /F /A)",
+      "Bash(dir /S /B)",
+      "WebSearch",
+      "WebFetch(domain:docs.liquibase.com)",
+      "Bash(docker-compose up -d postgres)",
+      "Bash(timeout 30 sh -c 'until docker exec porridge-postgres pg_isready -U postgres; do sleep 1; done')",
+      "Bash(docker-compose run --rm liquibase --defaults-file=/liquibase/liquibase.properties update)",
+      "Bash(docker-compose run --rm liquibase --changeLogFile=master.xml --url=jdbc:postgresql://postgres:5432/porridge_dev --username=postgres --password=postgres update)",
+      "Bash(docker-compose run --rm liquibase sh -c \"ls -la /liquibase/changelog/\")",
+      "Bash(docker-compose run --rm -w /liquibase/changelog liquibase --changeLogFile=master.xml --url=jdbc:postgresql://postgres:5432/porridge_dev --username=postgres --password=postgres update)",
+      "Bash(docker-compose run --rm liquibase --changeLogFile=master.xml --url=jdbc:postgresql://postgres:5432/porridge_dev --username=postgres --password=postgres status)",
+      "Bash(docker exec porridge-postgres psql -U postgres -d porridge_dev -c \"DROP SCHEMA public CASCADE; CREATE SCHEMA public;\")",
+      "Bash(docker-compose run --rm liquibase --changeLogFile=master.xml --url=jdbc:postgresql://postgres:5432/porridge_dev --username=postgres --password=postgres history)",
+      "Bash(docker-compose run --rm liquibase --defaults-file=liquibase.properties update)",
+      "Bash(docker-compose run --rm liquibase cat liquibase.properties)",
+      "Bash(docker-compose run --rm liquibase --defaults-file=liquibase.properties --log-level=DEBUG update)",
+      "Bash(docker-compose run --rm liquibase --defaults-file=liquibase.properties status)",
+      "Bash(docker-compose run --rm liquibase --defaults-file=liquibase.properties history)",
+      "Bash(docker-compose down)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

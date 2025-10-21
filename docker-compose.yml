@@ -1,0 +1,40 @@
+services:
+  # PostgreSQL 資料庫
+  postgres:
+    image: postgres:16-alpine
+    container_name: porridge-postgres
+    environment:
+      POSTGRES_DB: porridge_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Liquibase (用於執行資料庫變更)
+  liquibase:
+    image: liquibase/liquibase:4.29
+    container_name: porridge-liquibase
+    depends_on:
+      postgres:
+        condition: service_healthy
+    working_dir: /liquibase/changelog
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/porridge_dev
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    volumes:
+      - .:/liquibase/changelog
+      - ./liquibase.properties:/liquibase/changelog/liquibase.properties
+    command: --defaults-file=liquibase.properties update
+    profiles:
+      - tools  # 使用 profile，避免每次 docker-compose up 都執行
+
+volumes:
+  postgres_data:
